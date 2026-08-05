@@ -1,10 +1,12 @@
 import Card from "../components/common/Card";
 import Counter from "../components/common/Counter";
+import { useAuth } from "../context/AuthContext";
 
 const Demo = () => {
+  const { user } = useAuth();
   return (
     <div className="parent">
-      <Card name="Rajvi Lukhi" />
+      <Card name={user?.name} />
       <Counter />
     </div>
   );

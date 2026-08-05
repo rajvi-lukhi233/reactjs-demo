@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ROLES } from "../../constants/roles";
 import { ROUTES } from "../../constants/routes";
+import { ragisterSchema } from "../../validators/register.schema";
 
 const Signup = () => {
   const { signup, isAuthenticated } = useAuth();
@@ -11,11 +12,12 @@ const Signup = () => {
     name: "",
     email: "",
     password: "",
-    role: ROLES.USER,
+    role: "",
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
 
   if (isAuthenticated) {
     return <Navigate to={ROUTES.HOME} replace />;
@@ -25,6 +27,10 @@ const Signup = () => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setError("");
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
     setSuccess("");
   };
 
@@ -33,8 +39,10 @@ const Signup = () => {
     setError("");
     setSuccess("");
     setLoading(true);
+    setErrors({});
 
     try {
+      await ragisterSchema.validate(formData, { abortEarly: false });
       const response = await signup(formData);
 
       if (response.success) {
@@ -44,6 +52,14 @@ const Signup = () => {
         setError(response.message || "Signup failed. Please try again.");
       }
     } catch (err) {
+      if (err.name === "ValidationError") {
+        const validationErrors = {};
+        err.inner.forEach((item) => {
+          validationErrors[item.path] = item.message;
+        });
+        setErrors(validationErrors);
+        return;
+      }
       setError(
         err.response?.data?.message || "Signup failed. Please try again.",
       );
@@ -71,8 +87,8 @@ const Signup = () => {
               value={formData.name}
               onChange={handleChange}
               placeholder="Enter your name"
-              required
             />
+            {errors.name && <p className="field-error">{errors.name}</p>}
           </div>
 
           <div className="form-group">
@@ -84,8 +100,8 @@ const Signup = () => {
               value={formData.email}
               onChange={handleChange}
               placeholder="Enter your email"
-              required
             />
+            {errors.email && <p className="field-error">{errors.email}</p>}
           </div>
 
           <div className="form-group">
@@ -97,9 +113,10 @@ const Signup = () => {
               value={formData.password}
               onChange={handleChange}
               placeholder="Minimum 6 characters"
-              minLength={6}
-              required
             />
+            {errors.password && (
+              <p className="field-error">{errors.password}</p>
+            )}
           </div>
 
           <div className="form-group">
@@ -109,11 +126,15 @@ const Signup = () => {
               name="role"
               value={formData.role}
               onChange={handleChange}
-              required
+              placeholder="Select Role"
             >
+              <option value="" disabled>
+                Select Role
+              </option>
               <option value={ROLES.USER}>User</option>
               <option value={ROLES.ADMIN}>Admin</option>
             </select>
+            {errors.role && <p className="field-error">{errors.role}</p>}
           </div>
 
           <button type="submit" className="auth-btn" disabled={loading}>
