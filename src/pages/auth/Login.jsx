@@ -3,58 +3,47 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ROUTES } from "../../constants/routes";
 import { loginSchema } from "../../validators/login.schema";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 
 const Login = () => {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ email: "", password: "" });
-  const [error, setError] = useState("");
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+    setError,
+  } = useForm({
+    resolver: yupResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
   if (isAuthenticated) {
     return <Navigate to={ROUTES.HOME} replace />;
   }
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => ({
-      ...prev,
-      [name]: "",
-    }));
-    setError("");
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-    setErrors({});
-
+  const onSubmit = async (formData) => {
     try {
-      await loginSchema.validate(formData, { abortEarly: false });
-
       const response = await login(formData);
       if (response.success) {
         navigate(ROUTES.HOME);
       } else {
-        setError(response.message || "Login failed. Please try again.");
+        setError("root", {
+          type: "manual",
+          message: response.message || "Login failed. Please try again",
+        });
       }
     } catch (err) {
-      if (err.name === "ValidationError") {
-        const validationErrors = {};
-        err.inner.forEach((item) => {
-          validationErrors[item.path] = item.message;
-        });
-        setErrors(validationErrors);
-        return;
-      }
-      setError(
-        err.response?.data?.message || "Login failed. Please try again.",
-      );
-    } finally {
-      setLoading(false);
+      setError("root", {
+        type: "manual",
+        message:
+          err.response?.data?.message || "Login failed. Please try again.",
+      });
     }
   };
 
@@ -66,20 +55,24 @@ const Login = () => {
           Welcome back! Please sign in to continue.
         </p>
 
-        {error && <div className="auth-error">{error}</div>}
+        {errors.root && <div className="auth-error">{errors.root.message}</div>}
 
-        <form className="auth-form" onSubmit={handleSubmit} autoComplete="off">
+        <form
+          className="auth-form"
+          onSubmit={handleSubmit(onSubmit)}
+          autoComplete="off"
+        >
           <div className="form-group">
             <label htmlFor="email">Email</label>
             <input
               id="email"
               type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
               placeholder="Enter your email"
+              {...register("email")}
             />
-            {errors.email && <p className="field-error">{errors.email}</p>}
+            {errors.email && (
+              <p className="field-error">{errors.email.message}</p>
+            )}
           </div>
 
           <div className="form-group">
@@ -87,19 +80,16 @@ const Login = () => {
             <input
               id="password"
               type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
               placeholder="Enter your password"
-              minLength={6}
+              {...register("password")}
             />
             {errors.password && (
-              <p className="field-error">{errors.password}</p>
+              <p className="field-error">{errors.password.message}</p>
             )}
           </div>
 
-          <button type="submit" className="auth-btn" disabled={loading}>
-            {loading ? "Signing in..." : "Login"}
+          <button type="submit" className="auth-btn" disabled={isSubmitting}>
+            {isSubmitting ? "Signing in..." : "Login"}
           </button>
         </form>
 

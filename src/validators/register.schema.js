@@ -9,10 +9,10 @@ export const ragisterSchema = yup.object({
     .required("Email is required"),
   password: yup
     .string()
-    .min(6, "Password must be at least 6 characters")
-    .required("Password is required"),
+    .required("Password is required")
+    .min(6, "Password must be at least 6 characters"),
   role: yup
     .string()
-    .oneOf([ROLES.ADMIN, ROLES.USER], "Select a valid role")
-    .required("Role is required"),
+    .required("Role is required")
+    .oneOf([ROLES.ADMIN, ROLES.USER], "Select a valid role"),
 });
